@@ -1,0 +1,37 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+*.key
+
+# Audio / video temp files (never commit binaries)
+*.mp3
+*.m4a
+*.wav
+*.ogg
+*.flac
+*.mp4
+*.mkv
+*.webm
+tmp/
+.tmp/
+
+# Cloudflare Wrangler / Node
+node_modules/
+.wrangler/
+dist/
+npm-debug.log*
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
