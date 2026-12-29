@@ -120,11 +120,14 @@ python -u scripts/setup_and_test_mcp.py
 * **硅基流动免费 ASR（`SILICONFLOW_API_KEY`，可选但强烈推荐）**：注册 [cloud.siliconflow.cn](https://cloud.siliconflow.cn/) 创建免费 API Key 填入 `.env`。用于自动给 ≤60 分钟的无字幕 B 站视频做免费语音转写（音频只在系统临时目录存在，转完即删）。
 * **DeepSeek 谷价备轨（`DEEPSEEK_API_KEY`，可选）**：如偶尔希望全自动 API 洗稿兜底再填；平时用本地 AI Agent 主轨洗稿完全 ¥0。
 
-### 2. 配置 GitHub Actions 每日自动收割
+### 2. 配置 GitHub Actions 每日自动收割（已内置调度，填完凭证即生效）
 
-打开你的**私有** GitHub 仓库 → **Settings → Secrets and variables → Actions → New repository secret**：
-* Name 填：`ACTIONS_SECRETS`
-* Value 直接粘贴下面 5–6 行（替换为你 `.env` 里的真实纯 ASCII 值，**不要保留中文提示字**）：
+> **⚠️ 重要说明**：本模板已自带每日自动采集调度（`.github/workflows/daily-collect.yml`，默认每日北京时间 `03:15`，受 GitHub Actions 免费队列影响可能会延后几小时触发）。**在你填写下方凭证之前，每日定时任务会自动静默跳过（不会报错也不会抓数据）；填好凭证后才会真正开始每日收割。**
+
+打开你的**私有** GitHub 仓库 → **Settings → Secrets and variables → Actions → New repository secret**，支持以下**两种配置方式（二选一）**：
+
+* **方式 1（推荐，防后续更新单个 Key 时误覆盖）**：将下面 6 个变量分别创建为独立的 Repository Secret（名称与变量名完全一致，例如 `WORKER_BASE_URL`、`INGEST_TOKEN`、`BILI_FAV_FID`、`BILI_SESSDATA`、`SILICONFLOW_API_KEY`、`DEEPSEEK_API_KEY`）。以后单独更换过期 `BILI_SESSDATA` 时不会影响其他密钥。
+* **方式 2（一次性打包）**：只建一个名为 `ACTIONS_SECRETS` 的 Secret，Value 粘贴下面完整多行（⚠️ 注意：GitHub 修改已有 Secret 时输入框默认为空，日后更新务必整段完整粘贴，切勿只贴新增的那一行导致覆盖其他键！）：
 
 ```env
 WORKER_BASE_URL=https://second-brain-mcp.<your-subdomain>.workers.dev
@@ -135,8 +138,10 @@ SILICONFLOW_API_KEY=<你的硅基流动 Key，可选>
 DEEPSEEK_API_KEY=<你的 DeepSeek Key，可选>
 ```
 
-进入仓库的 **Actions → Daily Knowledge Collector → Run workflow** 手动触发一次，验证绿色通过即可。  
-默认每日北京时间 `03:15` 自动采集；如需调整时间，修改 `.github/workflows/daily-collect.yml` 中的 `cron`（注意 GitHub Actions 使用 **UTC** 时区，北京时间需减 8 小时）。
+> 所有值必须为 `.env` 里的真实纯 ASCII 字符串，**不要保留中文提示字**。
+
+配置完成后，进入仓库的 **Actions → Daily Knowledge Collector → Run workflow** 手动触发一次（手动触发会严格校验凭证完整性），验证绿色通过即可。  
+如需调整定时时间，修改 `.github/workflows/daily-collect.yml` 中的 `cron`（注意 GitHub Actions 使用 **UTC** 时区，北京时间需减 8 小时）。
 
 ### 3. 配置手机端 1 秒收件箱
 

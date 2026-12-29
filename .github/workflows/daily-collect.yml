@@ -47,6 +47,7 @@ jobs:
           cache-dependency-path: "scripts/requirements.txt"
 
       - name: Load secrets into job environment
+        id: load-secrets
         env:
           ACTIONS_SECRETS_RAW: ${{ secrets.ACTIONS_SECRETS }}
           FALLBACK_WORKER_BASE_URL: ${{ secrets.WORKER_BASE_URL }}
@@ -93,29 +94,43 @@ jobs:
 
           print(f"Loaded secret keys: {sorted(resolved.keys())}")
           missing = [k for k in ("WORKER_BASE_URL", "INGEST_TOKEN") if k not in resolved]
+          event_name = os.environ.get("GITHUB_EVENT_NAME", "")
           if missing:
-              print(f"ERROR: Missing required secrets: {missing}. Check Repository Secrets -> ACTIONS_SECRETS.", file=sys.stderr)
+              if event_name == "schedule":
+                  print(
+                      f"[SKIP] Daily schedule is active, but required secrets {missing} are not configured yet. "
+                      "Skipping collection cleanly (no error). Follow QUICKSTART.md to configure Repository Secrets -> ACTIONS_SECRETS (or individual secrets)."
+                  )
+                  with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out_fh:
+                      out_fh.write("configured=false\n")
+                  sys.exit(0)
+              print(f"ERROR: Missing required secrets: {missing}. Check Repository Secrets -> ACTIONS_SECRETS (or individual secrets).", file=sys.stderr)
               sys.exit(1)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out_fh:
+              out_fh.write("configured=true\n")
           PY
 
       - name: Install Python dependencies
+        if: steps.load-secrets.outputs.configured == 'true'
         run: |
           python -m pip install --upgrade pip
           pip install -r scripts/requirements.txt
 
       - name: Cache Playwright Chromium
         id: playwright-cache
+        if: steps.load-secrets.outputs.configured == 'true'
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ hashFiles('scripts/requirements.txt') }}
 
       - name: Install Playwright Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        if: steps.load-secrets.outputs.configured == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
         run: python -m playwright install chromium --with-deps
 
       - name: Collect mobile inbox (Worker KV primary, optional GH Issues fallback)
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_inbox == true }}
+        if: steps.load-secrets.outputs.configured == 'true' && (github.event_name != 'workflow_dispatch' || inputs.run_inbox == true)
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -123,16 +138,17 @@ jobs:
         run: python -u scripts/collect_inbox.py
 
       - name: Collect Bilibili favorites subtitles
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_bilibili == true }}
+        if: steps.load-secrets.outputs.configured == 'true' && (github.event_name != 'workflow_dispatch' || inputs.run_bilibili == true)
         continue-on-error: true
         run: python -u scripts/collect_bilibili.py
 
       - name: Optional DeepSeek off-peak overdue fallback cleaner
-        if: ${{ inputs.run_deepseek_overdue_fallback == true }}
+        if: steps.load-secrets.outputs.configured == 'true' && inputs.run_deepseek_overdue_fallback == true
         continue-on-error: true
         run: python -u scripts/clean_deepseek.py --only-older-than-days 14 --push
 
       - name: Commit and push collected raw knowledge
+        if: steps.load-secrets.outputs.configured == 'true'
         run: |
           git config user.name "second-brain-bot"
           git config user.email "second-brain-bot@users.noreply.github.com"
