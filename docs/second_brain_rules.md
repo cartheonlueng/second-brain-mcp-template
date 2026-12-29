@@ -16,7 +16,7 @@
 
 ## 4. 系统无感告警提醒（`[System Notice]` + `manage_alerts`）
 * 当 `search_memory` 或 `search_knowledge` 返回结果末尾附带 `[System Notice]` 时，在回复用户的自然结尾**顺口用 1–2 句话清晰提醒**：
-  * `bili_cookie_expired`：提醒用户更新本地 `.env` 与 GitHub `ACTIONS_SECRETS` 中的 B 站 `BILI_SESSDATA`。
+  * `bili_cookie_expired`：提醒用户更新本地 `.env` 与 GitHub Repository Secrets 中的 `BILI_SESSDATA`。
   * `new_channel_detected`：提醒收件箱收到新平台域名（如小红书），询问是否需要接入该渠道解析以及是否开启隐私分级策略。
   * `raw_backlog_high`：提醒 `01_raw/` 待洗稿文件已超阈值，可随时让本地 Agent 执行主轨洗稿入库。
   * `need_local_pending`：提醒存在云端反爬失败条目，可在主力电脑运行 `python scripts/local_fallback.py` 补录。

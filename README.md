@@ -6,7 +6,7 @@
 > [!IMPORTANT]
 > **使用前必读**：
 > 1. 点击页面右上角 **`Use this template` → `Create a new repository`** 时，**请务必将你的新仓库设为 `Private（私有）`**！切勿把个人收藏笔记或 `.env` 凭证提交到公开仓库；也不要多人共用同一个 `MCP_TOKEN` / 向量库，每人独立部署一套同样是 **¥0/月**。
-> 2. **已内置每日定时采集调度，但需先填写凭证才会实际运行**：仓库自带 `.github/workflows/daily-collect.yml`（默认每日北京时间 `03:15` 定时执行）。在你于仓库 **Settings → Secrets** 中填好凭证之前，定时任务会自动静默跳过（不报红叉、不发报错邮件）；填完凭证后即自动生效，详见 [QUICKSTART.md](./QUICKSTART.md)。
+> 2. **已内置每日定时采集调度，但需先填写凭证才会实际运行**：仓库自带 `.github/workflows/daily-collect.yml`（默认每日北京时间 `03:15` 定时执行）。在你于仓库 **Settings → Secrets** 中填好凭证之前，定时任务会自动静默跳过（不报红叉、不发报错邮件）；**强烈推荐逐项创建独立 Secret**（避免打包进单个 Secret 导致日后更新单个 Key 时误覆盖全部旧值），详见 [QUICKSTART.md](./QUICKSTART.md)。
 
 ---
 

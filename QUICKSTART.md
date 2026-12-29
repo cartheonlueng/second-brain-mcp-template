@@ -124,10 +124,28 @@ python -u scripts/setup_and_test_mcp.py
 
 > **⚠️ 重要说明**：本模板已自带每日自动采集调度（`.github/workflows/daily-collect.yml`，默认每日北京时间 `03:15`，受 GitHub Actions 免费队列影响可能会延后几小时触发）。**在你填写下方凭证之前，每日定时任务会自动静默跳过（不会报错也不会抓数据）；填好凭证后才会真正开始每日收割。**
 
-打开你的**私有** GitHub 仓库 → **Settings → Secrets and variables → Actions → New repository secret**，支持以下**两种配置方式（二选一）**：
+> **🚨 真实踩坑提醒（强烈建议按独立单键填写，不要打包进单个 Secret）**：  
+> GitHub 的 Repository Secret 采用**「只写不可读」**机制——点开已有 Secret 编辑时输入框永远是**全空**的。如果把多个密钥打包塞进单个 `ACTIONS_SECRETS`，日后单独更新 B 站 `BILI_SESSDATA` 或补填硅基流动 Key 时，很容易只粘贴新增的那一行并点保存，导致把原先配好的 `WORKER_BASE_URL` / `INGEST_TOKEN` 整段覆盖清空！因此**强烈推荐采用下方的「独立单键 Secret」方案**。
 
-* **方式 1（推荐，防后续更新单个 Key 时误覆盖）**：将下面 6 个变量分别创建为独立的 Repository Secret（名称与变量名完全一致，例如 `WORKER_BASE_URL`、`INGEST_TOKEN`、`BILI_FAV_FID`、`BILI_SESSDATA`、`SILICONFLOW_API_KEY`、`DEEPSEEK_API_KEY`）。以后单独更换过期 `BILI_SESSDATA` 时不会影响其他密钥。
-* **方式 2（一次性打包）**：只建一个名为 `ACTIONS_SECRETS` 的 Secret，Value 粘贴下面完整多行（⚠️ 注意：GitHub 修改已有 Secret 时输入框默认为空，日后更新务必整段完整粘贴，切勿只贴新增的那一行导致覆盖其他键！）：
+打开你的**私有** GitHub 仓库 → **Settings → Secrets and variables → Actions → New repository secret**：
+
+#### 推荐做法：逐项创建独立 Secret（一劳永逸，永不误覆盖）
+
+依次新建以下独立 Secret（**Name 严格按表填写，Value 只填 `.env` 等号后面的纯 ASCII 值，不带键名、引号或中文提示字**）：
+
+| Secret Name | 是否必填 | 说明 |
+| :--- | :--- | :--- |
+| `WORKER_BASE_URL` | **必填** | 例如 `https://second-brain-mcp.<your-subdomain>.workers.dev` |
+| `INGEST_TOKEN` | **必填** | 本地 `.env` 中生成的 `sbm_ing_...` |
+| `BILI_FAV_FID` | 抓 B 站必填 | B 站公开收藏夹纯数字 ID |
+| `BILI_SESSDATA` | 抓 B 站字幕必填 | B 站登录 Cookie（日后过期只需单独更新这一项） |
+| `SILICONFLOW_API_KEY` | 可选（推荐） | 硅基流动免费 ASR Key（无字幕 B 站视频转文字） |
+| `DEEPSEEK_API_KEY` | 可选 | DeepSeek 谷价备轨洗稿 Key |
+
+<details>
+<summary>备选做法（不推荐）：全部打包进单个 <code>ACTIONS_SECRETS</code></summary>
+
+如果确实只想维护一个 Secret，可新建名为 `ACTIONS_SECRETS` 的项并贴入完整多行（⚠️ 日后任何一次修改都**必须把全部行重新完整粘贴**，切勿只贴改动的那一行）：
 
 ```env
 WORKER_BASE_URL=https://second-brain-mcp.<your-subdomain>.workers.dev
@@ -138,7 +156,7 @@ SILICONFLOW_API_KEY=<你的硅基流动 Key，可选>
 DEEPSEEK_API_KEY=<你的 DeepSeek Key，可选>
 ```
 
-> 所有值必须为 `.env` 里的真实纯 ASCII 字符串，**不要保留中文提示字**。
+</details>
 
 配置完成后，进入仓库的 **Actions → Daily Knowledge Collector → Run workflow** 手动触发一次（手动触发会严格校验凭证完整性），验证绿色通过即可。  
 如需调整定时时间，修改 `.github/workflows/daily-collect.yml` 中的 `cron`（注意 GitHub Actions 使用 **UTC** 时区，北京时间需减 8 小时）。
