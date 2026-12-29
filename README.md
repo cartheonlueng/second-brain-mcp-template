@@ -124,7 +124,4 @@ python -u scripts/test_phase5.py              # 全链路告警演练与全仓�
 
 ## License
 
-本项目采用 **[MIT + No Capture License (MITNC-1.1)](./LICENSE)**（`SPDX-License-Identifier: LicenseRef-MITNC-1.1`）。
-
-* 对所有个人开发者、普通团队与商业项目：享有与标准 MIT 一致的宽松授权（免费个人/商业使用、修改、分发与私有部署）。
-* 依据第 2 条约定，本协议明确保留文本与数据挖掘（TDM）权利，并排除触发不对称研究限制或排他性 VIP 门禁的特定 AI 模型训练主体（Excluded Parties）；该协议属于 **Source-Available** 协议而非 OSI 认证开源协议，详情请阅读 [LICENSE](./LICENSE) 全文。
+本项目采用标准 **[MIT License](./LICENSE)** 开源，允许免费个人与商业使用、修改、分发及私有部署，只需保留版权与许可声明即可。
