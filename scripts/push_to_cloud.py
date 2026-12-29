@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -25,12 +26,14 @@ from common import (
     CLEANED_DIR,
     REPO_ROOT,
     WorkerClient,
+    get_alert_client,
     load_dotenv,
     load_manifest,
     now_ts,
     save_manifest,
     sync_operational_alerts,
 )
+from zilliz_direct import ZillizDirectClient
 
 MAX_CHUNK_CHARS = 1800
 INGEST_BATCH_SIZE = 10
@@ -273,20 +276,44 @@ def build_chunks_for_file(md_path: Path) -> tuple[dict[str, Any], list[dict[str,
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Incrementally push 02_cleaned/ docs to Cloudflare Worker /ingest")
-    parser.add_argument("--dry-run", action="store_true", help="Preview chunks to upload without calling /ingest")
+    parser = argparse.ArgumentParser(
+        description="Incrementally push 02_cleaned/ docs to Worker /ingest (overseas) or Zilliz+SiliconFlow directly (CN mode)"
+    )
+    parser.add_argument("--dry-run", action="store_true", help="Preview chunks to upload without calling cloud API")
     parser.add_argument("--force", action="store_true", help="Force re-upload all chunks ignoring content_hash")
     parser.add_argument("--doc-id", help="Only process a single doc_id")
     parser.add_argument("--file", help="Only process a specific cleaned markdown file path")
+    parser.add_argument(
+        "--mode",
+        choices=["auto", "worker", "cn"],
+        default="auto",
+        help="Push backend: auto (respects DEPLOY_MODE / WORKER_BASE_URL), worker, or cn (direct Zilliz + SiliconFlow)",
+    )
     args = parser.parse_args()
 
     load_dotenv()
     manifest = load_manifest()
     worker = WorkerClient()
+    direct = ZillizDirectClient()
 
-    if not args.dry_run and not worker.enabled:
-        print("ERROR: WORKER_BASE_URL and INGEST_TOKEN must be configured in .env", file=sys.stderr)
-        return 1
+    env_mode = os.environ.get("DEPLOY_MODE", "").strip().lower()
+    if args.mode == "cn" or (args.mode == "auto" and (env_mode == "cn" or not worker.enabled)):
+        use_direct = True
+    else:
+        use_direct = False
+
+    if not args.dry_run:
+        if use_direct:
+            if not direct.enabled or not direct.embedder.enabled:
+                print(
+                    "ERROR: CN direct mode requires ZILLIZ_ENDPOINT, ZILLIZ_TOKEN, and SILICONFLOW_API_KEY in .env",
+                    file=sys.stderr,
+                )
+                return 1
+            print(f"[PUSH] Using CN direct mode (SiliconFlow {direct.embedder.model} -> Zilliz Cloud)")
+        elif not worker.enabled:
+            print("ERROR: WORKER_BASE_URL and INGEST_TOKEN must be configured in .env", file=sys.stderr)
+            return 1
 
     if args.file:
         md_files = [Path(args.file).resolve()]
@@ -340,9 +367,12 @@ def main() -> int:
 
         for i in range(0, len(to_upload), INGEST_BATCH_SIZE):
             batch = to_upload[i : i + INGEST_BATCH_SIZE]
-            res = worker._request("POST", "/ingest", {"chunks": batch})
+            if use_direct:
+                res = direct.upsert_knowledge_chunks(batch)
+            else:
+                res = worker._request("POST", "/ingest", {"chunks": batch})
             if not res.get("ok"):
-                raise RuntimeError(f"/ingest returned error for {doc_id}: {res}")
+                raise RuntimeError(f"Ingest returned error for {doc_id}: {res}")
             total_uploaded += len(batch)
 
         entry["cleaned_path"] = rel_cleaned
@@ -357,7 +387,7 @@ def main() -> int:
 
     if not args.dry_run:
         save_manifest(manifest)
-        sync_operational_alerts(manifest, worker)
+        sync_operational_alerts(manifest, direct if use_direct else get_alert_client())
 
     print(
         f"[PUSH DONE] docs={total_docs}, uploaded_chunks={total_uploaded}, "

@@ -52,17 +52,9 @@ curl -X POST "https://second-brain-mcp.<your-subdomain>.workers.dev/inbox" \
 
 ## iOS 端：系统自带「快捷指令（Shortcuts）」
 
-1. 新建快捷指令，命名为 `存知识库`，点底部信息 `ⓘ` 开启 **在共享表单中显示（Show in Share Sheet）**，接收类型勾选 **URL** 和 **文本**。
-2. 添加动作 **获取 URL 内容（Get Contents of URL）**：
-   * URL：`https://second-brain-mcp.<your-subdomain>.workers.dev/inbox`
-   * 方法：`POST`
-   * 头部（Headers）：
-     * `Authorization`: `Bearer <你的INGEST_TOKEN>`
-     * `Content-Type`: `text/plain; charset=utf-8`
-     * `User-Agent`: `second-brain-ios/1.0`
-   * 请求体类型选择 **文件（File）**，传入变量选择 **快捷指令输入（Shortcut Input）**。
-3. 添加动作 **显示通知（Show Notification）**：内容填 `✅ 已加入知识库收件箱`。
-4. 确保代理规则中 `DOMAIN-SUFFIX,workers.dev` 走代理，即可在微信/Safari 分享菜单一键直推。
+完整的 iOS 图文步骤教程（同时覆盖 **海外 Worker `/inbox` 版**、**纯境内 CNB 私有 Issue 版**、**飞书多维表格版**，以及 iOS 代理工具 `workers.dev` 分流规则与防 JSON 400 写法）请直接阅读 👉 **[docs/mobile_ios_shortcuts.md](./mobile_ios_shortcuts.md)**。
+
+> **如果你使用的是纯中国境内免代理版（CN 模式）**，Android 配置请看 👉 **[docs/mobile_cn_inbox.md](./mobile_cn_inbox.md)**。
 
 ---
 

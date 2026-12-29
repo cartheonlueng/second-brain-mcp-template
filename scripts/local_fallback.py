@@ -14,7 +14,7 @@ import time
 from collect_bilibili import BiliClient, process_single_bili_video
 from collect_inbox import process_single_wechat
 from common import (
-    WorkerClient,
+    get_alert_client,
     load_dotenv,
     load_manifest,
     save_manifest,
@@ -30,7 +30,7 @@ def main() -> int:
 
     load_dotenv()
     manifest = load_manifest()
-    worker = WorkerClient()
+    worker = get_alert_client()
 
     retry_statuses = {"need_local"}
     if args.include_pending_subtitle:

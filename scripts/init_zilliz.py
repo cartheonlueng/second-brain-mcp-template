@@ -225,7 +225,64 @@ def ai_memory_schema() -> dict:
     }
 
 
+def system_alerts_schema() -> dict:
+    return {
+        "collectionName": "system_alerts",
+        "schema": {
+            "autoId": False,
+            "enableDynamicField": False,
+            "fields": [
+                {
+                    "fieldName": "id",
+                    "dataType": "VarChar",
+                    "isPrimary": True,
+                    "elementTypeParams": {"max_length": "128"},
+                },
+                {
+                    "fieldName": "severity",
+                    "dataType": "VarChar",
+                    "elementTypeParams": {"max_length": "32"},
+                },
+                {
+                    "fieldName": "message",
+                    "dataType": "VarChar",
+                    "elementTypeParams": {"max_length": "4096"},
+                },
+                {"fieldName": "updated_at", "dataType": "Int64"},
+                {
+                    "fieldName": "meta_json",
+                    "dataType": "VarChar",
+                    "elementTypeParams": {"max_length": "4096"},
+                },
+                {
+                    "fieldName": "dummy_vec",
+                    "dataType": "FloatVector",
+                    "elementTypeParams": {"dim": "2"},
+                },
+            ],
+        },
+        "indexParams": [
+            {
+                "fieldName": "dummy_vec",
+                "indexName": "idx_alert_dummy",
+                "indexType": "AUTOINDEX",
+                "metricType": "COSINE",
+            }
+        ],
+    }
+
+
 def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Initialize Zilliz Cloud collections via REST API v2")
+    parser.add_argument(
+        "--with-alerts",
+        action="store_true",
+        help="Also create the 3rd 'system_alerts' collection (used by China-domestic CN mode to replace Cloudflare KV)",
+    )
+    args = parser.parse_args()
+
     repo_root = Path(__file__).resolve().parent.parent
     load_dotenv(repo_root / ".env")
 
@@ -235,13 +292,18 @@ def main() -> int:
         print("ERROR: ZILLIZ_ENDPOINT and ZILLIZ_TOKEN must be configured in .env", file=sys.stderr)
         return 1
 
+    include_alerts = args.with_alerts or os.environ.get("DEPLOY_MODE", "").strip().lower() == "cn"
+    targets = [
+        ("personal_knowledge", personal_knowledge_schema),
+        ("ai_memory", ai_memory_schema),
+    ]
+    if include_alerts:
+        targets.append(("system_alerts", system_alerts_schema))
+
     existing = set(zilliz_post(endpoint, token, "/v2/vectordb/collections/list", {}).get("data", []))
     print(f"Existing collections: {sorted(existing)}")
 
-    for name, builder in [
-        ("personal_knowledge", personal_knowledge_schema),
-        ("ai_memory", ai_memory_schema),
-    ]:
+    for name, builder in targets:
         if name in existing:
             print(f"[SKIP] Collection '{name}' already exists.")
         else:

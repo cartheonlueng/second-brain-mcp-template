@@ -1,0 +1,65 @@
+# ==============================================================================
+# 腾讯云 CNB (cnb.cool) 纯中国境内免代理每日自动采集流水线
+#
+# 配置说明（详见 QUICKSTART_CN.md）：
+# 1. CNB 定时任务原生使用 Asia/Shanghai（北京时间），无需手动换算 UTC。
+#    下方 "crontab: 15 3 * * *" 即每天北京时间 03:15 自动执行。
+# 2. 密钥管理（推荐 CNB 密钥仓库 imports 方式，绝不把明文写进本文件）：
+#    在你的 CNB 组织下新建一个私有密钥仓库（如 your-group/secrets），放入 env.yml：
+#      DEPLOY_MODE: cn
+#      ZILLIZ_ENDPOINT: https://in03-xxxx.serverless.ali-cn-hangzhou.cloud.zilliz.com.cn
+#      ZILLIZ_TOKEN: xxxxx
+#      SILICONFLOW_API_KEY: xxxxx
+#      BILI_FAV_FID: xxxxx
+#      BILI_SESSDATA: xxxxx
+#      # 可选：飞书多维表格收件箱凭证（如启用）
+#      # FEISHU_APP_ID: xxxxx
+#    然后取消下方 imports 的注释并替换为你的私有密钥仓库路径即可。
+#    （CNB 流水线会自动注入 CNB_REPO_SLUG 与 CNB_TOKEN，无需额外重复配置！）
+# ==============================================================================
+
+.collect_pipeline: &collect_pipeline
+  docker:
+    image: python:3.11-slim
+  # imports:
+  #   - https://cnb.cool/<your-group>/secrets/-/blob/main/second-brain-env.yml
+  env:
+    DEPLOY_MODE: cn
+    PIP_INDEX_URL: https://mirrors.cloud.tencent.com/pypi/simple
+  stages:
+    - name: 安装依赖与 Playwright 浏览器
+      script: |
+        python -m pip install --upgrade pip
+        pip install -r scripts/requirements.txt
+        python -m playwright install chromium --with-deps
+
+    - name: 采集境内收件箱（CNB 私有 Issue + 可选飞书多维表格）并保活 Zilliz
+      script: |
+        python -u scripts/collect_inbox_cn.py --keepalive || true
+
+    - name: 采集 B 站公开收藏夹（字幕优先 + 硅基流动免费 SenseVoiceSmall ASR）
+      script: |
+        python -u scripts/collect_bilibili.py || true
+
+    - name: 提交并推送最新 01_raw/ 原文资产
+      script: |
+        git config user.name "second-brain-bot"
+        git config user.email "second-brain-bot@cnb.cool"
+        git add 01_raw/ 02_cleaned/ state/manifest.json
+        if git diff --cached --quiet; then
+          echo "今日无新增采集原文，无需提交。"
+        else
+          git commit -m "chore(collect): daily raw knowledge sync ($(date +'%Y-%m-%d'))"
+          git push origin HEAD:main
+        fi
+
+main:
+  # 每日北京时间 03:15 自动采集（CNB 原生 Asia/Shanghai 时区）
+  "crontab: 15 3 * * *":
+    - name: daily-knowledge-collect-cn
+      <<: *collect_pipeline
+
+  # 支持在 CNB 网页端手动一键触发调试
+  web_trigger_collect:
+    - name: manual-knowledge-collect-cn
+      <<: *collect_pipeline

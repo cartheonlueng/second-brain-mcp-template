@@ -154,9 +154,27 @@ class WorkerClient:
         self._request("DELETE", f"/alerts/{urllib.parse.quote(alert_type, safe='')}")
 
 
-def sync_operational_alerts(manifest: dict[str, Any], worker: WorkerClient) -> None:
+def get_alert_client() -> Any:
+    """Return WorkerClient in overseas mode, or ZillizDirectClient in CN / direct mode."""
+    load_dotenv()
+    mode = os.environ.get("DEPLOY_MODE", "").strip().lower()
+    worker = WorkerClient()
+    if mode != "cn" and worker.enabled:
+        return worker
+    try:
+        from zilliz_direct import ZillizDirectClient
+
+        direct = ZillizDirectClient()
+        if direct.enabled:
+            return direct
+    except Exception:
+        pass
+    return worker
+
+
+def sync_operational_alerts(manifest: dict[str, Any], worker: Any) -> None:
     """Update raw_backlog_high and need_local_pending alerts based on manifest state."""
-    if not worker.enabled:
+    if not worker or not getattr(worker, "enabled", False):
         return
     items = manifest.get("items", {}).values()
     raw_count = sum(1 for it in items if it.get("status") == "raw")

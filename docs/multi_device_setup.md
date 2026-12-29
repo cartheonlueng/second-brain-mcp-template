@@ -1,5 +1,7 @@
 # 多设备跨端接入指南（主力电脑 / 备用电脑 / 轻薄本）
 
+> **模式说明**：下方默认配置对应 **海外 Serverless 版（Remote MCP，0 本地依赖）**；如果你使用的是 **纯中国境内免代理版（`DEPLOY_MODE=cn`）**，各电脑直接粘贴 [QUICKSTART_CN.md](../QUICKSTART_CN.md) 中的本地 `stdio` MCP 配置即可，无需代理与备案。
+
 整套系统的核心算力（Cloudflare Workers + Workers AI + Zilliz Cloud + GitHub Actions）全部托管在云端，**在任何一台新电脑（包括低配轻薄本）上接入阅读与长期记忆，都不需要安装 Python、Node 或本地数据库**，只需粘贴 6 行 MCP 配置即可即刻共享同一个大脑。
 
 ---

@@ -31,8 +31,8 @@ import httpx
 from asr_siliconflow import SILICONFLOW_ASR_MODEL, transcribe_bilibili_video
 from common import (
     RAW_DIR,
-    WorkerClient,
     build_frontmatter,
+    get_alert_client,
     load_dotenv,
     load_manifest,
     now_ts,
@@ -550,7 +550,7 @@ def main() -> int:
     fid = os.environ.get("BILI_FAV_FID", "").strip()
     sessdata = os.environ.get("BILI_SESSDATA", "").strip()
     manifest = load_manifest()
-    worker = WorkerClient()
+    worker = get_alert_client()
 
     bili = BiliClient(sessdata=sessdata)
     try:
