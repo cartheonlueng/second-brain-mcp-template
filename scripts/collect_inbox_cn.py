@@ -410,8 +410,14 @@ def main() -> int:
             try:
                 cols = direct.ping()
                 print(f"[KEEPALIVE] Zilliz Cloud China OK (collections={cols})")
+                direct.clear_alert("zilliz_keepalive_failed")
             except Exception as exc:
                 print(f"[KEEPALIVE WARN] Zilliz ping failed: {exc}", file=sys.stderr)
+                direct.set_alert(
+                    "zilliz_keepalive_failed",
+                    f"每日 Zilliz 中国版保活检查失败：{exc}",
+                    severity="error",
+                )
 
     stats: dict[str, int] = {}
     channel_errors: list[str] = []

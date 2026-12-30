@@ -561,7 +561,7 @@ def main() -> int:
             if not is_login:
                 worker.set_alert(
                     "bili_cookie_expired",
-                    "B 站 SESSDATA Cookie 未配置或已过期，无法拉取 AI 字幕（公开收藏夹视频列表仍会照常记录）。请在浏览器重新复制 SESSDATA 并更新本地 .env 与 GitHub Secret。",
+                    "B 站 SESSDATA Cookie 未配置或已过期，无法拉取 AI 字幕（公开收藏夹视频列表仍会照常记录）。请在浏览器重新复制 SESSDATA 并更新本地 .env 与云端定时任务密钥（GitHub Secret / CNB 密钥仓库）。",
                     severity="warning",
                 )
             else:
@@ -605,7 +605,7 @@ def main() -> int:
             del manifest["items"][k]
 
         # 3. Scan public favorites folder (one-way trigger)
-        if fid:
+        if fid and not fid.startswith("your_") and fid.isdigit():
             fav_items = bili.list_favorites(fid)
             print(f"[BILI] Public favorites fid={fid} has {len(fav_items)} valid video(s)")
             for media in fav_items:
@@ -617,6 +617,8 @@ def main() -> int:
                 if (bv, 1) not in seen_targets:
                     targets.append((bv, 1))
                     seen_targets.add((bv, 1))
+        elif fid and not fid.startswith("your_"):
+            print(f"[BILI WARN] Ignoring non-numeric BILI_FAV_FID={fid!r} (expected numeric folder id).")
 
         stats: dict[str, int] = {}
         too_long_titles: list[str] = []

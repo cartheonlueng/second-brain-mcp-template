@@ -1,0 +1,6 @@
+branch:
+  - reg: "^main$"
+    buttons:
+      - name: 手动触发知识采集
+        description: 立即执行境内收件箱（CNB Issue / 飞书）+ B站收藏夹采集并保活 Zilliz
+        event: web_trigger_collect

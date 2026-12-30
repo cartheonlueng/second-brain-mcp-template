@@ -238,6 +238,7 @@ export default {
     try {
       const res = await pingZilliz(env);
       console.log("Zilliz keepalive OK:", JSON.stringify(res));
+      await clearAlert(env, "zilliz_keepalive_failed");
     } catch (err) {
       console.error("Zilliz keepalive failed:", err);
       await setAlert(env, {
