@@ -36,16 +36,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: "pip"
-          cache-dependency-path: "scripts/requirements.txt"
-
       - name: Load secrets into job environment
         id: load-secrets
         env:
@@ -57,7 +47,7 @@ jobs:
           FALLBACK_SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
           FALLBACK_DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
         run: |
-          python - <<'PY'
+          python3 - <<'PY'
           import os, re, sys
 
           known_keys = {"WORKER_BASE_URL", "INGEST_TOKEN", "BILI_FAV_FID", "BILI_SESSDATA", "SILICONFLOW_API_KEY", "DEEPSEEK_API_KEY"}
@@ -110,6 +100,18 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out_fh:
               out_fh.write("configured=true\n")
           PY
+
+      - name: Checkout repository
+        if: steps.load-secrets.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        if: steps.load-secrets.outputs.configured == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: "scripts/requirements.txt"
 
       - name: Install Python dependencies
         if: steps.load-secrets.outputs.configured == 'true'
