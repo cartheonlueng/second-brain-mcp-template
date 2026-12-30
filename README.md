@@ -1,4 +1,4 @@
-# second-brain-mcp-template
+# second-brain-mcp-template `v1.2.0`
 
 > **¥0/月** 个人云端知识库（微信公众号 + B 站视频）与跨设备 MCP 长期记忆系统模板。  
 > 资产私有可控（Git Markdown） · 双模式支持（**海外 Serverless 版** & **纯中国境内免代理版**） · 内置借鉴 [`dsh-fish-memory`](https://github.com/Yuuyuko-uu/dsh-fish-memory) 的分类半衰期时间衰减与召回强化重排模型。
@@ -69,6 +69,7 @@ flowchart TD
   * `ai_memory`：分类半衰期时间衰减（`profile/preference` 衰减极慢、`temp` 短期淡出）+ 召回异步强化 + 相似度 `> 0.90` 防重。
 * **零音频进 Git**：无字幕 B 站视频（≤60 分钟）仅在系统临时目录拉取最低码率 `.m4a` 纯音频，经硅基流动免费 `SenseVoiceSmall` 转写后立即销毁。
 * **无感被动运维（Passive Ops）**：`bili_cookie_expired` / `new_channel_detected` / `raw_backlog_high` / `need_local_pending` 四类告警通过 MCP `[System Notice]` 由日常对话中的 AI 顺口提醒并一键清除（海外版存 Cloudflare KV，境内版存 Zilliz 第 3 张表 `system_alerts`）。
+* **进阶联动：每日认知盲区小飞轮（Daily-ZPD + 邮件双向问答）**：结合 `second-brain` 知识库与历史掌握度，每天自动生成维果茨基 ZPD 跨学科深度文章 + 3 道闭环检验题，通过 `scripts/render_zpd_email.py` 渲染移动端杂志风 HTML 邮件直发手机；支持邮件回信自动批改回写掌握度，并通过 `scripts/zpd_mail.py check-gate` 与对话 Session 联动（对话内已答完则自动停止当日邮件轮询），详见 👉 **[docs/daily_zpd_flywheel.md](./docs/daily_zpd_flywheel.md)**。
 
 ---
 
@@ -88,6 +89,7 @@ flowchart TD
 
 ## 文档索引
 
+* **[docs/daily_zpd_flywheel.md](./docs/daily_zpd_flywheel.md)**：🔄 个人知识库 × 每日认知盲区小飞轮（Daily-ZPD + 移动端 HTML 邮件双向批改 + Session 联动）
 * **[QUICKSTART_CN.md](./QUICKSTART_CN.md)**：🇨🇳 纯中国境内免代理版 15 分钟部署手册（含一键向导 & AI 伴随式部署 Prompt）
 * **[QUICKSTART.md](./QUICKSTART.md)**：🌍 海外 Serverless 版 15–30 分钟部署手册（含 AI 伴随式部署 Prompt）
 * **[docs/mobile_ios_shortcuts.md](./docs/mobile_ios_shortcuts.md)**：📱 iOS 手机端一键收藏完整教程（覆盖 CNB 境内版、Worker 海外版、飞书 Webhook）
@@ -118,6 +120,7 @@ python -u scripts/local_fallback.py           # 补录云端反爬失败的 need
 python -u scripts/clean_deepseek.py --dry-run # DeepSeek 谷价备轨试算（硬锁定 deepseek-flash）
 python -u scripts/clean_deepseek.py --push    # DeepSeek 谷价备轨执行并入库
 python -u scripts/test_phase5.py              # 全链路告警演练与全仓库密钥安全审计
+python -u scripts/zpd_mail.py check-gate --dry-run # 检查每日知识小飞轮 Session 联动门禁状态
 ```
 
 ---

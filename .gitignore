@@ -30,6 +30,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# Local ZPD email bridge runtime state & rendered HTML cache (never dirty Git or leak mail IDs)
+state/zpd_mail/
+
 # OS / IDE
 .DS_Store
 Thumbs.db
