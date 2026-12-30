@@ -14,7 +14,7 @@ flowchart TD
     C2["03:15 云端采集 (GitHub Actions / CNB -> 01_raw/)"]
     L1["11:30 本地洗稿入库 (01_raw/ -> 02_cleaned/ -> 云端 Zilliz)"]
     L2["12:00 本地生成 ZPD 文章 + 渲染精美 HTML 发邮件 + 回写防重索引"]
-    L3["12:30-18:00 分时段回信巡检 (Session 联动门禁 -> 拉取邮件回信 -> 批改纠偏 -> 更新掌握度 -> 同线程 HTML 回邮)"]
+    L3["按需触发回信批改 (一句话触发 -> 拉取邮件回信 -> 批改纠偏 -> 更新掌握度 -> 同线程 HTML 回邮)"]
     SB["云端 second-brain (personal_knowledge + ai_memory project:daily-zpd)"]
 
     C1 --> C2 --> L1 --> SB
@@ -70,16 +70,16 @@ flowchart TD
 3. 调用 `gmail mutate send --to <你的邮箱> --subject "<subject>" --html --body-file "<html_path>"` 发送邮件，并用 `zpd_mail.py record-sent` 登记消息 ID 与线程 ID（如遇无人值守发信限制则降级为 `create-draft`）。
 ```
 
-### 3. `12:30` / `13:30` + `13:00–18:00` 整点：分时段邮件回信批改巡检
-为了让午间高频、午后低频且 18:00 后彻底静默（零多余空跑），推荐拆为互补的两个精准触发器，共用同一段任务逻辑：
-* **午间半小时补巡**：`CRON_TZ=Asia/Singapore 30 12,13 * * *`（覆盖 `12:30`、`13:30`）
-* **午后整点巡检**：`CRON_TZ=Asia/Singapore 0 13-18 * * *`（覆盖 `13:00`、`14:00`、`15:00`、`16:00`、`17:00`、`18:00`，18:00 为当天最后一次）
+### 3. 邮件回信批改：推荐按需触发（零整点弹窗打扰）
+为了避免后台整点定时巡检频繁弹出新会话窗口打扰工作，**最推荐采用内置 Skill（[.agents/skills/grade-zpd-mail/SKILL.md](../.agents/skills/grade-zpd-mail/SKILL.md)）按需触发**：
+* 你随时在手机上读完 12:00 的精美 HTML 邮件并点「回复」写下答案；
+* 等回到电脑前，在任意对话吩咐一句 **「我回复每日知识邮件了，帮我批改」**，AI 立刻执行完整闭环：
+  1. 检索近 14 天 `subject:(Daily-ZPD)` 邮件，交由 `zpd_mail.py find-pending` 过滤出未处理回信；
+  2. 校验 `.env` 中的 `ZPD_ALLOW_SENDER` 发件人白名单并剥离历史引用（`zpd_mail.py parse-reply`）；
+  3. 对照归档原文与 3 道原题细致批改纠偏 → 回写 `second-brain`（`scope="project:daily-zpd"`）掌握反馈；
+  4. 用 `zpd_mail.py render-reply` 渲染移动端 HTML 点评卡片同线程回复 → 调用 `zpd_mail.py mark-processed` 防重。
 
-**巡检执行流程**：
-1. 先运行 `python -u scripts/zpd_mail.py check-gate`：若当日已在对话 Session 或邮件中作答，直接停止轮询；
-2. 复核 `second-brain`（`scope="project:daily-zpd"`）当日记录是否已含 `掌握反馈`：若有，运行 `zpd_mail.py mark-session-answered` 并停止轮询；
-3. 检索近 7 天 `subject:(Daily-ZPD)` 邮件，交由 `zpd_mail.py find-pending` 过滤出未处理回信；
-4. 对每条新回信：校验发件人白名单并剥离引用（`zpd_mail.py parse-reply`）→ 对照归档原文与 3 道原题批改纠偏 → 回写 `second-brain` 掌握反馈 → 用 `zpd_mail.py render-reply` 渲染 HTML 点评卡片同线程回复 → 调用 `zpd_mail.py mark-processed` 防重。
+*(如个人确实偏好全自动定时巡检，也可按需创建后台定时任务并在第 0 步先调 `python -u scripts/zpd_mail.py check-gate` 做 Session 联动门禁：当日已在对话中作答即自动停止轮询。)*
 
 ---
 
